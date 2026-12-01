@@ -43,13 +43,57 @@ Results: `reports/metrics.json`, `reports/confusion_matrix.png`,
 7. **Explainability**: SHAP beeswarm (global + per-customer) and a glass-box Explainable
    Boosting Machine as an interpretable benchmark.
 
-## Results (fill in from reports/metrics.json after your run)
+## Results
+
+Dataset: IBM Telco Customer Churn — 7,043 customers, 19 raw features, 26.5% churn.
+
+### Model comparison (stratified 5-fold cross-validation)
+
+| Model | ROC-AUC (mean ± std) | PR-AUC | F1 |
+|---|---|---|---|
+| **Logistic regression (selected)** | **0.846 ± 0.012** | 0.660 | 0.628 |
+| Random forest | 0.846 ± 0.009 | 0.655 | 0.632 |
+| XGBoost | 0.841 ± 0.009 | 0.658 | 0.628 |
+| Logistic regression + SMOTE | 0.845 ± 0.013 | 0.658 | 0.631 |
+
+Paired t-tests against logistic regression showed no significant differences
+(random forest p = 0.98, XGBoost p = 0.12, LR + SMOTE p = 0.18), so the simpler,
+interpretable logistic regression was selected.
+
+### Held-out test set
+
 | Metric | Value |
 |---|---|
-| Best model (CV) | `best_model` |
-| CV ROC-AUC | `cv.<best>.roc_auc_mean` ± `roc_auc_std` |
-| Test ROC-AUC | `test.roc_auc` |
-| Test F1 @ business threshold | `test.f1_at_business_threshold` |
-| Cost saving vs. no model | `test.cost_saving_pct_vs_no_model` % |
-| EBM (glass-box) ROC-AUC | `glassbox_ebm_test_roc_auc` |
-| Top churn drivers | `top_features` |
+| ROC-AUC | 0.841 |
+| PR-AUC | 0.633 |
+| Brier score | 0.169 |
+| F1 at threshold 0.5 | 0.614 |
+
+### Business-cost threshold
+
+The decision threshold was tuned on expected business cost rather than accuracy,
+because missing a churner costs far more than an unnecessary retention offer.
+
+| | Value |
+|---|---|
+| Business threshold | 0.18 |
+| Recall (churners caught) | **97.3%** |
+| Precision | 38.2% |
+| Expected cost with model | 34,450 |
+| Expected cost without model | 187,000 |
+| **Cost saving vs. no model** | **81.6%** |
+
+The lower precision is a deliberate trade-off: flagging some customers who would have
+stayed is much cheaper than losing customers who leave.
+
+### Explainability
+
+Top drivers by mean |SHAP|: tenure, monthly charges, total charges, fibre-optic
+internet, month-to-month contract, DSL internet, two-year contract.
+A glass-box Explainable Boosting Machine reached a test ROC-AUC of 0.846,
+confirming the drivers with an independently interpretable model.
+
+### Plots
+
+![SHAP summary](reports/shap_summary.png)
+![Calibration curve](reports/calibration_curve.png)
